@@ -1,0 +1,10 @@
+version: 1
+servers:
+  local-tools:
+    command: npx
+    transport: stdio
+    args:
+      - -y
+      - "@modelcontextprotocol/server-filesystem"
+    env:
+      API_TOKEN: ${API_TOKEN}

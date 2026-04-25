@@ -1,0 +1,28 @@
+version: 1
+name: review-after
+intent:
+  supervision: review_after
+  review_style: diff_after_changes
+  sandbox: workspace_write
+  network: restricted
+adapters:
+  codex:
+    approval_policy: on-request
+    sandbox_mode: workspace-write
+    sandbox_workspace_write:
+      network_access: false
+  claude:
+    permissionMode: acceptEdits
+    enableAutoMode: false
+  cursor:
+    permissions:
+      allow:
+        - Read(**)
+      ask:
+        - Shell(git)
+      deny:
+        - Read(.env*)
+    advisoryEditor:
+      mode: agent
+      auto_run: true
+      auto_fix_errors: true

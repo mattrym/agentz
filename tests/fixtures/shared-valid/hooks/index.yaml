@@ -1,0 +1,8 @@
+version: 1
+hooks:
+  preflight:
+    command: hooks/preflight.sh
+    enabled: false
+    external: false
+    events:
+      - before-install

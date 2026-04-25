@@ -1,0 +1,15 @@
+version: 1
+skillsDir: skills
+policies:
+  alwaysOn: policies/always-on.md
+profiles:
+  default: review-after
+  dir: profiles
+mcp:
+  servers: mcp/servers.yaml
+hooks:
+  dir: hooks
+extensions:
+  codex: extensions/codex.yaml
+  claude: extensions/claude.yaml
+  cursor: extensions/cursor.yaml
