@@ -1,8 +1,9 @@
 import fs from "node:fs/promises";
+import fsSync from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, test } from "vitest";
-import { createCli } from "../src/cli.js";
+import { createCli, shouldRunCli } from "../src/cli.js";
 import packageJson from "../package.json" with { type: "json" };
 
 const roots: string[] = [];
@@ -51,8 +52,23 @@ async function runCli(args: string[], agentzHome: string): Promise<{ stdout: str
 }
 
 describe("cli", () => {
+  test("cli source has a node shebang for linked execution", async () => {
+    const source = await fs.readFile(path.resolve("src/cli.ts"), "utf8");
+    expect(source.startsWith("#!/usr/bin/env node")).toBe(true);
+  });
+
   test("package bin points at the built cli entrypoint", () => {
     expect(packageJson.bin.agentz).toBe("./dist/src/cli.js");
+  });
+
+  test("main detection works through a symlinked executable path", async () => {
+    const root = await makeRoot();
+    const target = path.join(root, "cli.js");
+    const link = path.join(root, "agentz");
+    await fs.writeFile(target, "", "utf8");
+    fsSync.symlinkSync(target, link);
+
+    expect(shouldRunCli(new URL(`file://${target}`).toString(), link)).toBe(true);
   });
 
   test("init, validate, diff, install, doctor, explain, uninstall work against fake home", async () => {

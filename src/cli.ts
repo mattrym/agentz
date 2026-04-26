@@ -1,3 +1,7 @@
+#!/usr/bin/env node
+
+import fs from "node:fs";
+import { fileURLToPath } from "node:url";
 import { Command } from "commander";
 import { runDoctor } from "./doctor.js";
 import { renderDiff } from "./diff.js";
@@ -8,6 +12,18 @@ import { validateSharedConfig } from "./validate.js";
 
 export interface CliContext {
   homeOverride?: string;
+}
+
+export function shouldRunCli(importMetaUrl: string, argv1?: string): boolean {
+  if (!argv1) {
+    return false;
+  }
+
+  try {
+    return fs.realpathSync(fileURLToPath(importMetaUrl)) === fs.realpathSync(argv1);
+  } catch {
+    return fileURLToPath(importMetaUrl) === argv1;
+  }
 }
 
 export function createCli(): Command {
@@ -72,7 +88,7 @@ export function createCli(): Command {
   return program;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (shouldRunCli(import.meta.url, process.argv[1])) {
   createCli().parseAsync(process.argv).catch((error: unknown) => {
     const message = error instanceof Error ? error.message : String(error);
     process.stderr.write(`${message}\n`);

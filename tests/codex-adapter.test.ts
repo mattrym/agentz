@@ -47,4 +47,17 @@ describe("codex adapter", () => {
     expect(await fs.readFile(path.join(root, ".codex", "config.toml"), "utf8")).toContain('user_setting = "keep"');
     expect(await fs.readFile(path.join(root, ".codex", "AGENTS.md"), "utf8")).toContain("BEGIN MANAGED BY agentz");
   });
+
+  test("projects canonical authoring guidance into Codex AGENTS.md", async () => {
+    const root = await makeRoot();
+    await initHome(path.join(root, ".agentz"));
+    const config = await loadConfig(path.join(root, ".agentz"));
+    const state = createEmptyInstallState(root);
+
+    await applyPlan((await planCodexInstall(config)).operations, { state });
+
+    const agentsMd = await fs.readFile(path.join(root, ".codex", "AGENTS.md"), "utf8");
+    expect(agentsMd).toContain("treat `~/.agentz/config` as the canonical source of truth");
+    expect(agentsMd).toContain("Do not author those assets directly in `~/.codex`, `~/.claude`, or `~/.cursor`");
+  });
 });

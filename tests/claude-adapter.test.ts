@@ -41,4 +41,17 @@ describe("claude adapter", () => {
       /Refusing to overwrite unmanaged path/
     );
   });
+
+  test("projects canonical authoring guidance into Claude CLAUDE.md", async () => {
+    const root = await makeRoot();
+    await initHome(path.join(root, ".agentz"));
+    const config = await loadConfig(path.join(root, ".agentz"));
+    const state = createEmptyInstallState(root);
+
+    await applyPlan((await planClaudeInstall(config)).operations, { state });
+
+    const claudeMd = await fs.readFile(path.join(root, ".claude", "CLAUDE.md"), "utf8");
+    expect(claudeMd).toContain("treat `~/.agentz/config` as the canonical source of truth");
+    expect(claudeMd).toContain("Do not author those assets directly in `~/.codex`, `~/.claude`, or `~/.cursor`");
+  });
 });
