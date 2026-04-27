@@ -25,11 +25,33 @@ The documentation below describes the implemented behavior in this repository, n
 
 This repository currently exposes the CLI through the local package scripts or the compiled binary entrypoint.
 
+Supported Node versions:
+
+- `22.x`
+- `24.x` or newer
+
+`23.x` is intentionally not listed because the current test runner (`vitest`) does not declare support for it.
+
 ```bash
 npm install
 npm run build
 node dist/src/cli.js init
 ```
+
+To expose `agentz` as a shell command on `PATH`:
+
+```bash
+npm link
+agentz --help
+```
+
+If `npm link` succeeds but `agentz` is still not found, add your global npm bin directory to `PATH`:
+
+```bash
+export PATH="$(npm prefix -g)/bin:$PATH"
+```
+
+Then restart the shell or reload your shell profile.
 
 During tests and isolated runs, `agentz` accepts `--home <path>` and also respects `AGENTZ_HOME`.
 
@@ -73,6 +95,8 @@ After `agentz init`, the canonical home looks like this:
 ```
 
 See [docs/configuration.md](/Users/mateusz/Projects/agentz/docs/configuration.md) for the file-by-file schema and examples.
+
+A ready-to-copy reference tree lives under [examples](/Users/mateusz/Projects/agentz/examples/README.md).
 
 ## Commands
 

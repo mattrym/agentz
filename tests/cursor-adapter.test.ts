@@ -59,4 +59,34 @@ describe("cursor adapter", () => {
     await fs.access(path.join(root, ".cursor", "skills"));
     expect(plan.warnings).toEqual([]);
   });
+
+  test("merges canonical skills into an existing Cursor skills directory", async () => {
+    const root = await makeRoot();
+    await initHome(path.join(root, ".agentz"));
+    await fs.mkdir(path.join(root, ".cursor"), { recursive: true });
+    await fs.writeFile(
+      path.join(root, ".cursor", "capabilities.json"),
+      JSON.stringify(
+        {
+          cliVersion: "1.0.0",
+          supportsSkillProjection: true,
+          skillsPath: path.join(root, ".cursor", "skills")
+        },
+        null,
+        2
+      ),
+      "utf8"
+    );
+    await fs.mkdir(path.join(root, ".cursor", "skills", "user-skill"), { recursive: true });
+    await fs.writeFile(path.join(root, ".cursor", "skills", "user-skill", "SKILL.md"), "user", "utf8");
+
+    const config = await loadConfig(path.join(root, ".agentz"));
+    const plan = await planCursorInstall(config);
+    const state = createEmptyInstallState(root);
+    state.targets.cursor.advisory = plan.advisory;
+    await applyPlan(plan.operations, { state });
+
+    expect(await fs.readFile(path.join(root, ".cursor", "skills", "user-skill", "SKILL.md"), "utf8")).toBe("user");
+    expect(await fs.readlink(path.join(root, ".cursor", "skills", "review-check"))).toContain(path.join(".agentz", "config", "skills", "review-check"));
+  });
 });

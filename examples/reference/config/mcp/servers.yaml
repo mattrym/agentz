@@ -1,0 +1,16 @@
+version: 1
+servers:
+  local-files:
+    command: npx
+    transport: stdio
+    args:
+      - -y
+      - "@modelcontextprotocol/server-filesystem"
+  github:
+    command: npx
+    transport: stdio
+    args:
+      - -y
+      - "@modelcontextprotocol/server-github"
+    env:
+      GITHUB_TOKEN: ${GITHUB_TOKEN}

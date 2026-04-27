@@ -1,0 +1,8 @@
+version: 1
+hooks:
+  validate-before-install:
+    command: hooks/validate-before-install.sh
+    enabled: false
+    external: false
+    events:
+      - before-install

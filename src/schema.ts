@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
 import path from "node:path";
-import TOML from "@iarna/toml";
 import YAML from "yaml";
 import { z } from "zod";
+import { parse as parseToml } from "smol-toml";
 
 export const managedBySchema = z.literal("agentz");
 export const portableSandboxSchema = z.enum(["read-only", "workspace_write", "workspace-write"]);
@@ -201,7 +201,7 @@ export function parseYamlDocument<T>(source: string, schema: z.ZodType<T>): T {
 }
 
 export function parseTomlDocument<T>(source: string, schema: z.ZodType<T>): T {
-  const parsed = TOML.parse(source);
+  const parsed = parseToml(source);
   return schema.parse(parsed);
 }
 

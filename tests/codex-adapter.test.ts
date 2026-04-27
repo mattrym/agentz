@@ -30,7 +30,7 @@ describe("codex adapter", () => {
     const toml = await fs.readFile(path.join(root, ".codex", "config.toml"), "utf8");
     expect(toml).toContain('approval_policy = "on-request"');
     expect(toml).toContain('sandbox_mode = "workspace-write"');
-    expect(await fs.readlink(path.join(root, ".codex", "skills"))).toContain(path.join(".agentz", "config", "skills"));
+    expect(await fs.readlink(path.join(root, ".codex", "skills", "review-check"))).toContain(path.join(".agentz", "config", "skills", "review-check"));
   });
 
   test("updates existing config and managed block", async () => {
@@ -59,5 +59,23 @@ describe("codex adapter", () => {
     const agentsMd = await fs.readFile(path.join(root, ".codex", "AGENTS.md"), "utf8");
     expect(agentsMd).toContain("treat `~/.agentz/config` as the canonical source of truth");
     expect(agentsMd).toContain("Do not author those assets directly in `~/.codex`, `~/.claude`, or `~/.cursor`");
+  });
+
+  test("merges canonical skills into an existing Codex skills directory", async () => {
+    const root = await makeRoot();
+    await initHome(path.join(root, ".agentz"));
+    await fs.mkdir(path.join(root, ".codex", "skills", ".system"), { recursive: true });
+    await fs.writeFile(path.join(root, ".codex", "skills", ".system", ".codex-system-skills.marker"), "marker", "utf8");
+    await fs.mkdir(path.join(root, ".codex", "skills", "user-skill"), { recursive: true });
+    await fs.writeFile(path.join(root, ".codex", "skills", "user-skill", "SKILL.md"), "user", "utf8");
+
+    const config = await loadConfig(path.join(root, ".agentz"));
+    const plan = await planCodexInstall(config);
+    const state = createEmptyInstallState(root);
+    await applyPlan(plan.operations, { state });
+
+    expect(await fs.readFile(path.join(root, ".codex", "skills", ".system", ".codex-system-skills.marker"), "utf8")).toBe("marker");
+    expect(await fs.readFile(path.join(root, ".codex", "skills", "user-skill", "SKILL.md"), "utf8")).toBe("user");
+    expect(await fs.readlink(path.join(root, ".codex", "skills", "review-check"))).toContain(path.join(".agentz", "config", "skills", "review-check"));
   });
 });

@@ -30,16 +30,30 @@ describe("claude adapter", () => {
     await fs.access(path.join(root, ".claude", "skills", "review-check", "SKILL.md"));
   });
 
-  test("fails on existing unmanaged personal skill conflict", async () => {
+  test("merges canonical skills into an existing Claude skills directory", async () => {
+    const root = await makeRoot();
+    await initHome(path.join(root, ".agentz"));
+    await fs.mkdir(path.join(root, ".claude", "skills", "user-skill"), { recursive: true });
+    await fs.writeFile(path.join(root, ".claude", "skills", "user-skill", "SKILL.md"), "user", "utf8");
+    const config = await loadConfig(path.join(root, ".agentz"));
+    const state = createEmptyInstallState(root);
+
+    await applyPlan((await planClaudeInstall(config)).operations, { state });
+
+    expect(await fs.readFile(path.join(root, ".claude", "skills", "user-skill", "SKILL.md"), "utf8")).toBe("user");
+    expect(await fs.readlink(path.join(root, ".claude", "skills", "review-check"))).toContain(path.join(".agentz", "config", "skills", "review-check"));
+  });
+
+  test("skips conflicting Claude skill names and warns", async () => {
     const root = await makeRoot();
     await initHome(path.join(root, ".agentz"));
     await fs.mkdir(path.join(root, ".claude", "skills", "review-check"), { recursive: true });
     await fs.writeFile(path.join(root, ".claude", "skills", "review-check", "SKILL.md"), "user", "utf8");
     const config = await loadConfig(path.join(root, ".agentz"));
 
-    await expect(applyPlan((await planClaudeInstall(config)).operations, { state: createEmptyInstallState(root) })).rejects.toThrow(
-      /Refusing to overwrite unmanaged path/
-    );
+    const plan = await planClaudeInstall(config);
+    expect(plan.warnings.join("\n")).toContain("review-check");
+    await expect(fs.readlink(path.join(root, ".claude", "skills", "review-check"))).rejects.toThrow();
   });
 
   test("projects canonical authoring guidance into Claude CLAUDE.md", async () => {

@@ -17,6 +17,18 @@ async function readJson(filePath: string): Promise<Record<string, unknown>> {
   }
 }
 
+async function pathExists(targetPath: string): Promise<boolean> {
+  try {
+    await fs.lstat(targetPath);
+    return true;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      return false;
+    }
+    throw error;
+  }
+}
+
 export interface CursorCapability {
   cliVersion: string | null;
   cliConfigPath: string;
@@ -78,21 +90,30 @@ export async function planCursorInstall(config: LoadedConfig) {
     }
   );
 
+  const warnings = capability.skills === "advisory-only" ? ["Cursor skills: advisory-only"] : [];
   if (capability.skills === "supported" && capability.skillsPath) {
-    operations.push({
-      type: "symlink",
-      path: capability.skillsPath,
-      targetPath: config.paths.configSkillsDir,
-      kind: "cursor-skills",
-      target: "cursor",
-      sourceContent: config.paths.configSkillsDir,
-      fallback: "copyDir"
-    });
+    operations.push({ type: "mkdir", path: capability.skillsPath });
+    for (const skill of config.skills) {
+      const targetPath = path.join(capability.skillsPath, skill.name);
+      if (await pathExists(targetPath)) {
+        warnings.push(`Cursor skill conflict: keeping existing unmanaged skill at ${targetPath}`);
+        continue;
+      }
+      operations.push({
+        type: "symlink",
+        path: targetPath,
+        targetPath: skill.path,
+        kind: "cursor-skill",
+        target: "cursor",
+        sourceContent: skill.path,
+        fallback: "copyDir"
+      });
+    }
   }
 
   return {
     operations,
-    warnings: capability.skills === "advisory-only" ? ["Cursor skills: advisory-only"] : [],
+    warnings,
     explain: [
       `Cursor CLI permissions are merged into ${capability.cliConfigPath}`,
       capability.skills === "advisory-only"
@@ -131,11 +152,13 @@ export async function planCursorUninstall(config: LoadedConfig) {
     }
   ];
   if (capability.skillsPath) {
-    operations.push({
-      type: "removeManaged",
-      path: capability.skillsPath,
-      target: "cursor"
-    });
+    for (const skill of config.skills) {
+      operations.push({
+        type: "removeManaged",
+        path: path.join(capability.skillsPath, skill.name),
+        target: "cursor"
+      });
+    }
   }
 
   return {

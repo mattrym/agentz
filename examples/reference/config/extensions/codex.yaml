@@ -1,0 +1,5 @@
+version: 1
+mcp: {}
+hooks: {}
+rules:
+  - Keep canonical AI setup changes in ~/.agentz/config and validate before install.

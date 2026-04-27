@@ -22,6 +22,18 @@ async function readJson(filePath: string): Promise<Record<string, unknown>> {
   return source.trim() ? (JSON.parse(source) as Record<string, unknown>) : {};
 }
 
+async function pathExists(targetPath: string): Promise<boolean> {
+  try {
+    await fs.lstat(targetPath);
+    return true;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      return false;
+    }
+    throw error;
+  }
+}
+
 export async function planClaudeInstall(config: LoadedConfig) {
   const settingsPath = path.join(config.paths.claudeHome, "settings.json");
   const claudePath = path.join(config.paths.claudeHome, "CLAUDE.md");
@@ -50,11 +62,18 @@ export async function planClaudeInstall(config: LoadedConfig) {
     await readText(path.join(config.paths.configHome, config.manifest.policies.alwaysOn))
   ].join("\n");
 
-  const operations: FileOperation[] = [{ type: "mkdir", path: path.join(config.paths.claudeHome, "skills") }];
+  const skillsPath = path.join(config.paths.claudeHome, "skills");
+  const operations: FileOperation[] = [{ type: "mkdir", path: skillsPath }];
+  const warnings: string[] = [];
   for (const skill of config.skills) {
+    const targetPath = path.join(skillsPath, skill.name);
+    if (await pathExists(targetPath)) {
+      warnings.push(`Claude skill conflict: keeping existing unmanaged skill at ${targetPath}`);
+      continue;
+    }
     operations.push({
       type: "symlink",
-      path: path.join(config.paths.claudeHome, "skills", skill.name),
+      path: targetPath,
       targetPath: skill.path,
       kind: "claude-skill",
       target: "claude",
@@ -85,8 +104,8 @@ export async function planClaudeInstall(config: LoadedConfig) {
 
   return {
     operations,
-    warnings: [],
-    explain: [`Claude skills are projected into ${path.join(config.paths.claudeHome, "skills")}`]
+    warnings,
+    explain: [`Claude skills are projected into ${skillsPath}`]
   };
 }
 
